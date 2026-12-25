@@ -1,0 +1,19 @@
+# EventHive backend
+
+The API requires Node.js and PostgreSQL.
+
+## Run locally
+
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` to your direct PostgreSQL connection string.
+2. Install dependencies with `npm install`.
+3. Create an empty `eventhive` database if your PostgreSQL provider does not create one automatically.
+4. Apply the schema with `npx prisma migrate dev`.
+5. Start the API with `npm run dev`.
+
+The Prisma schema is in `prisma/schema.prisma`. Event data is stored in PostgreSQL.
+
+The API exposes:
+
+- `GET /api/events`
+- `GET /api/events/:eventId`
+- `POST /api/events`
