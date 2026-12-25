@@ -1,0 +1,4 @@
+node_modules/
+.env
+npm-debug.log*
+.cursor/skills/rest-api-project-builder/SKILL.md
