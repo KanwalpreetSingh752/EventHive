@@ -14,6 +14,8 @@ The Prisma schema is in `prisma/schema.prisma`. Event data is stored in PostgreS
 
 The API exposes:
 
-- `GET /api/events`
+- `GET /api/events?page=1&perPage=10&venueType=physical`
 - `GET /api/events/:eventId`
 - `POST /api/events`
+- `PUT /api/events/:eventId`
+- `DELETE /api/events/:eventId`
