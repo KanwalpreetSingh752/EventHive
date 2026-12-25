@@ -14,6 +14,7 @@ The Prisma schema is in `prisma/schema.prisma`. Event and user data are stored i
 
 The API exposes:
 
+- `POST /api/auth/signup`
 - `GET /api/events?page=1&perPage=10&venueType=physical`
 - `GET /api/events/:eventId`
 - `POST /api/events`
