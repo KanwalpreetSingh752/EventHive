@@ -10,7 +10,7 @@ The API requires Node.js and PostgreSQL.
 4. Apply the schema with `npx prisma migrate dev`.
 5. Start the API with `npm run dev`.
 
-The Prisma schema is in `prisma/schema.prisma`. Event data is stored in PostgreSQL.
+The Prisma schema is in `prisma/schema.prisma`. Event and user data are stored in PostgreSQL.
 
 The API exposes:
 
