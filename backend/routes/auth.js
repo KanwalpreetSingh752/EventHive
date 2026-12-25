@@ -33,4 +33,25 @@ router.post(
   authController.signup
 );
 
+router.post(
+  '/login',
+  [
+    body('email')
+      .isString()
+      .withMessage('Email must be a string')
+      .bail()
+      .trim()
+      .normalizeEmail()
+      .isEmail()
+      .withMessage('Email must be valid'),
+    body('password')
+      .isString()
+      .withMessage('Password must be a string')
+      .bail()
+      .notEmpty()
+      .withMessage('Password is required')
+  ],
+  authController.login
+);
+
 module.exports = router;
