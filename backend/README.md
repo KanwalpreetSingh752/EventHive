@@ -21,3 +21,9 @@ The API exposes:
 - `POST /api/events`
 - `PUT /api/events/:eventId`
 - `DELETE /api/events/:eventId`
+
+Event creation, updates, and deletion require:
+
+```text
+Authorization: Bearer <token>
+```

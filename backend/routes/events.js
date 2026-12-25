@@ -2,6 +2,7 @@ const express = require('express');
 const { body, query } = require('express-validator');
 
 const eventsController = require('../controllers/events');
+const isAuth = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -100,10 +101,10 @@ router.get(
   eventsController.getEvents
 );
 
-router.post('/', eventValidation, eventsController.createEvent);
+router.post('/', isAuth, eventValidation, eventsController.createEvent);
 
 router.get('/:eventId', eventsController.getEvent);
-router.put('/:eventId', eventValidation, eventsController.updateEvent);
-router.delete('/:eventId', eventsController.deleteEvent);
+router.put('/:eventId', isAuth, eventValidation, eventsController.updateEvent);
+router.delete('/:eventId', isAuth, eventsController.deleteEvent);
 
 module.exports = router;
