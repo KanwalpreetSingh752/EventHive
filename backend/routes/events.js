@@ -1,0 +1,92 @@
+const express = require('express');
+const { body } = require('express-validator');
+
+const eventsController = require('../controllers/events');
+
+const router = express.Router();
+
+router.get('/', eventsController.getEvents);
+
+router.post(
+  '/',
+  [
+    body('title')
+      .isString()
+      .withMessage('Title must be a string')
+      .bail()
+      .trim()
+      .isLength({ min: 5 })
+      .withMessage('Title must be at least 5 characters'),
+    body('description')
+      .isString()
+      .withMessage('Description must be a string')
+      .bail()
+      .trim()
+      .isLength({ min: 5 })
+      .withMessage('Description must be at least 5 characters'),
+    body('startAt')
+      .isISO8601({ strict: true })
+      .withMessage('Start time must be a valid ISO 8601 date')
+      .bail()
+      .custom((value) => /(?:Z|[+-]\d{2}:\d{2})$/i.test(value))
+      .withMessage('Start time must include a timezone offset'),
+    body('endAt')
+      .isISO8601({ strict: true })
+      .withMessage('End time must be a valid ISO 8601 date')
+      .bail()
+      .custom((value) => /(?:Z|[+-]\d{2}:\d{2})$/i.test(value))
+      .withMessage('End time must include a timezone offset')
+      .bail()
+      .custom((value, { req }) => new Date(value) > new Date(req.body.startAt))
+      .withMessage('End time must be after start time'),
+    body('timeZone')
+      .isString()
+      .withMessage('Time zone must be a string')
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage('Time zone is required')
+      .bail()
+      .custom((value) => {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: value });
+          return true;
+        } catch (error) {
+          if (error instanceof RangeError) {
+            return false;
+          }
+          throw error;
+        }
+      })
+      .withMessage('Time zone must be a valid IANA time zone'),
+    body('venueType')
+      .isIn(['physical', 'online'])
+      .withMessage('Venue type must be physical or online'),
+    body('venue')
+      .isString()
+      .withMessage('Venue must be a string')
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage('Venue is required')
+      .bail()
+      .custom((value, { req }) => {
+        if (req.body.venueType !== 'online') {
+          return true;
+        }
+
+        if (!URL.canParse(value)) {
+          return false;
+        }
+
+        const venueUrl = new URL(value);
+        return venueUrl.protocol === 'https:' && Boolean(venueUrl.hostname);
+      })
+      .withMessage('Online event venue must be a valid HTTPS URL')
+  ],
+  eventsController.createEvent
+);
+
+router.get('/:eventId', eventsController.getEvent);
+
+module.exports = router;
