@@ -4,7 +4,7 @@ The API requires Node.js and PostgreSQL.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL` to your direct PostgreSQL connection string.
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` and `JWT_SECRET`.
 2. Install dependencies with `npm install`.
 3. Create an empty `eventhive` database if your PostgreSQL provider does not create one automatically.
 4. Apply the schema with `npx prisma migrate dev`.
