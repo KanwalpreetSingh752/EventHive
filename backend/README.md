@@ -27,3 +27,7 @@ Event creation, updates, and deletion require:
 ```text
 Authorization: Bearer <token>
 ```
+
+New events are assigned to the authenticated user. Existing events remain
+available for public reads, but events without an assigned owner cannot be
+updated or deleted through the API.

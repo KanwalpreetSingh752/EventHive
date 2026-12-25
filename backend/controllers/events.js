@@ -65,7 +65,8 @@ exports.createEvent = (req, res, next) => {
         endAt: new Date(req.body.endAt),
         timeZone: req.body.timeZone,
         venueType: req.body.venueType,
-        venue: req.body.venue
+        venue: req.body.venue,
+        creatorId: req.userId
       }
     })
     .then((event) => {
@@ -120,6 +121,12 @@ exports.updateEvent = (req, res, next) => {
         throw error;
       }
 
+      if (event.creatorId !== req.userId) {
+        const error = new Error('Not authorized to update this event');
+        error.statusCode = 403;
+        throw error;
+      }
+
       return prisma.event.update({
         where: { id: req.params.eventId },
         data: {
@@ -154,6 +161,12 @@ exports.deleteEvent = (req, res, next) => {
       if (!event) {
         const error = new Error('Could not find event');
         error.statusCode = 404;
+        throw error;
+      }
+
+      if (event.creatorId !== req.userId) {
+        const error = new Error('Not authorized to delete this event');
+        error.statusCode = 403;
         throw error;
       }
 
