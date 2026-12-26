@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../context/useAuth';
 import { getErrorMessage, request } from '../util/api';
@@ -20,10 +20,21 @@ function EventFormPage() {
   const navigate = useNavigate();
   const isEditing = Boolean(eventId);
   const [form, setForm] = useState(initialForm);
+  const [posterFile, setPosterFile] = useState(null);
+  const [posterUrl, setPosterUrl] = useState('');
+  const [removePoster, setRemovePoster] = useState(false);
+  const [posterPreview, setPosterPreview] = useState('');
+  const posterPreviewUrl = useRef('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(isEditing);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isOwner, setIsOwner] = useState(!isEditing);
+
+  useEffect(() => () => {
+    if (posterPreviewUrl.current) {
+      URL.revokeObjectURL(posterPreviewUrl.current);
+    }
+  }, []);
 
   useEffect(() => {
     if (!isEditing) {
@@ -53,6 +64,7 @@ function EventFormPage() {
           venueType: response.event.venueType,
           venue: response.event.venue
         });
+        setPosterUrl(response.event.posterUrl ?? '');
       })
       .catch((requestError) => {
         if (!ignore) {
@@ -77,6 +89,19 @@ function EventFormPage() {
     });
   }
 
+  function handlePosterChange(event) {
+    const file = event.target.files[0] ?? null;
+
+    if (posterPreviewUrl.current) {
+      URL.revokeObjectURL(posterPreviewUrl.current);
+    }
+
+    posterPreviewUrl.current = file ? URL.createObjectURL(file) : '';
+    setPosterPreview(posterPreviewUrl.current);
+    setPosterFile(file);
+    setRemovePoster(false);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
@@ -84,7 +109,7 @@ function EventFormPage() {
 
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: form.timeZone });
-      const body = {
+      const eventData = {
         title: form.title.trim(),
         description: form.description.trim(),
         startAt: toISOStringInTimeZone(form.startAt, form.timeZone),
@@ -93,11 +118,22 @@ function EventFormPage() {
         venueType: form.venueType,
         venue: form.venue.trim()
       };
+      const body = new FormData();
+      Object.entries(eventData).forEach(([key, value]) => body.append(key, value));
+
+      if (posterFile) {
+        body.append('poster', posterFile);
+      }
+
+      if (removePoster) {
+        body.append('removePoster', 'true');
+      }
+
       const response = await request(
         isEditing ? `/api/events/${eventId}` : '/api/events',
         {
           method: isEditing ? 'PUT' : 'POST',
-          body: JSON.stringify(body)
+          body: body
         }
       );
 
@@ -207,6 +243,33 @@ function EventFormPage() {
             value={form.venue}
           />
         </label>
+        <label className="full-field">
+          Event poster
+          <input
+            accept="image/jpeg,image/png,image/webp"
+            name="poster"
+            onChange={handlePosterChange}
+            type="file"
+          />
+          <span className="field-hint">JPEG, PNG, or WebP. Maximum file size: 5 MB.</span>
+        </label>
+        {(posterPreview || (posterUrl && !removePoster)) && (
+          <div className="poster-preview full-field">
+            <img
+              alt="Event poster preview"
+              src={posterPreview || posterUrl}
+            />
+          </div>
+        )}
+        {posterUrl && !posterFile && (
+          <button
+            className="button button-outline full-field"
+            onClick={() => setRemovePoster(!removePoster)}
+            type="button"
+          >
+            {removePoster ? 'Keep current poster' : 'Remove current poster'}
+          </button>
+        )}
         <div className="form-actions full-field">
           <Link className="button button-outline" to={isEditing ? `/events/${eventId}` : '/'}>
             Cancel

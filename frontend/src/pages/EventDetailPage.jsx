@@ -75,7 +75,11 @@ function EventDetailPage() {
       <Link className="back-link" to="/">← All events</Link>
       <div className={`detail-banner ${event.venueType}`}>
         <span className="event-type">{event.venueType === 'online' ? 'Online event' : 'In-person event'}</span>
-        <span className="detail-banner-mark" aria-hidden="true">{event.venueType === 'online' ? '✦' : '✳'}</span>
+        {event.posterUrl ? (
+          <img className="detail-poster" src={event.posterUrl} alt={`${event.title} poster`} />
+        ) : (
+          <span className="detail-banner-mark" aria-hidden="true">{event.venueType === 'online' ? '✦' : '✳'}</span>
+        )}
       </div>
       <div className="detail-layout">
         <div className="detail-main">

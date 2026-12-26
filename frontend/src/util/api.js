@@ -4,7 +4,7 @@ export async function request(path, options = {}) {
   };
   const token = sessionStorage.getItem('token');
 
-  if (options.body) {
+  if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
 

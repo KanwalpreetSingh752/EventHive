@@ -7,6 +7,7 @@ const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
 const prisma = require('./util/prisma');
 const socket = require('./socket');
+const { uploadDirectory } = require('./util/poster');
 
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -42,6 +43,11 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   maxAge: 86400
+}));
+
+app.use('/uploads/events', express.static(uploadDirectory, {
+  fallthrough: false,
+  index: false
 }));
 
 app.use('/api/health', healthRoutes);

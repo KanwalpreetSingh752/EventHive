@@ -3,6 +3,8 @@ const { body, query } = require('express-validator');
 
 const eventsController = require('../controllers/events');
 const isAuth = require('../middleware/auth');
+const uploadPoster = require('../middleware/upload-poster');
+const { getPosterUrl, removePoster } = require('../util/poster');
 
 const router = express.Router();
 
@@ -79,7 +81,11 @@ const eventValidation = [
       const venueUrl = new URL(value);
       return venueUrl.protocol === 'https:' && Boolean(venueUrl.hostname);
     })
-    .withMessage('Online event venue must be a valid HTTPS URL')
+    .withMessage('Online event venue must be a valid HTTPS URL'),
+  body('removePoster')
+    .optional()
+    .isBoolean()
+    .withMessage('Remove poster must be a boolean')
 ];
 
 router.get(
@@ -101,10 +107,21 @@ router.get(
   eventsController.getEvents
 );
 
-router.post('/', isAuth, eventValidation, eventsController.createEvent);
+router.post('/', isAuth, uploadPoster, eventValidation, eventsController.createEvent);
 
 router.get('/:eventId', eventsController.getEvent);
-router.put('/:eventId', isAuth, eventValidation, eventsController.updateEvent);
+router.put('/:eventId', isAuth, uploadPoster, eventValidation, eventsController.updateEvent);
 router.delete('/:eventId', isAuth, eventsController.deleteEvent);
+
+router.use((error, req, res, next) => {
+  if (!req.file || req.posterPersisted) {
+    next(error);
+    return;
+  }
+
+  removePoster(getPosterUrl(req.file))
+    .then(() => next(error))
+    .catch(next);
+});
 
 module.exports = router;

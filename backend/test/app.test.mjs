@@ -13,6 +13,11 @@ const isAuth = require('../middleware/auth');
 const prisma = require('../util/prisma');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const fs = require('fs');
+const path = require('path');
+const { PassThrough } = require('stream');
+const poster = require('../util/poster');
+const uploadPoster = require('../middleware/upload-poster');
 const { validationResult, query } = require('express-validator');
 
 function createResponse() {
@@ -160,6 +165,75 @@ describe('EventHive API', () => {
     });
   });
 
+  it('saves an uploaded poster URL on event creation', async () => {
+    vi.spyOn(prisma.event, 'create').mockResolvedValue({
+      id: 'event-1',
+      posterUrl: '/uploads/events/poster-1.png'
+    });
+    const request = {
+      userId: 'user-1',
+      file: { filename: 'poster-1.png' },
+      body: {
+        title: 'Community meetup',
+        description: 'Meet the community',
+        startAt: '2026-12-27T10:00:00.000Z',
+        endAt: '2026-12-27T12:00:00.000Z',
+        timeZone: 'UTC',
+        venueType: 'physical',
+        venue: 'Community Hall'
+      }
+    };
+
+    eventsController.createEvent(request, createResponse(), vi.fn());
+
+    await vi.waitFor(() => {
+      expect(prisma.event.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            posterUrl: '/uploads/events/poster-1.png'
+          })
+        })
+      );
+      expect(request.posterPersisted).toBe(true);
+    });
+  });
+
+  it('stores a valid multipart poster in the configured upload directory', async () => {
+    const boundary = 'event-poster-test';
+    const imageHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const requestBody = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="poster"; filename="poster.png"\r\nContent-Type: image/png\r\n\r\n`
+      ),
+      imageHeader,
+      Buffer.from(`\r\n--${boundary}--\r\n`)
+    ]);
+    const request = new PassThrough();
+    request.headers = {
+      'content-type': `multipart/form-data; boundary=${boundary}`,
+      'content-length': String(requestBody.length)
+    };
+    request.method = 'POST';
+    request.body = {};
+
+    const uploadedFile = await new Promise((resolve, reject) => {
+      uploadPoster(request, {}, (error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve(request.file);
+      });
+      request.end(requestBody);
+    });
+
+    expect(uploadedFile.destination).toBe(poster.uploadDirectory);
+    expect(uploadedFile.filename).toMatch(/^[0-9a-f-]+\.png$/);
+
+    await fs.promises.unlink(uploadedFile.path);
+  });
+
   it('blocks unauthorized event updates and deletes', async () => {
     vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
       id: 'event-1',
@@ -227,6 +301,113 @@ describe('EventHive API', () => {
       expect(prisma.event.delete).toHaveBeenCalledOnce();
       expect(updateResponse.status).toHaveBeenCalledWith(200);
       expect(deleteResponse.status).toHaveBeenCalledWith(200);
+    });
+  });
+
+  it('replaces an event poster and removes the previous file', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
+      id: 'event-1',
+      creatorId: 'user-1',
+      posterUrl: '/uploads/events/old-poster.png'
+    });
+    vi.spyOn(prisma.event, 'update').mockResolvedValue({
+      id: 'event-1',
+      posterUrl: '/uploads/events/new-poster.png'
+    });
+    const unlink = vi.spyOn(fs.promises, 'unlink').mockResolvedValue();
+    const request = {
+      params: { eventId: 'event-1' },
+      userId: 'user-1',
+      file: { filename: 'new-poster.png' },
+      body: {
+        title: 'Updated meetup',
+        description: 'Updated description',
+        startAt: '2026-12-27T10:00:00.000Z',
+        endAt: '2026-12-27T12:00:00.000Z',
+        timeZone: 'UTC',
+        venueType: 'physical',
+        venue: 'Community Hall'
+      }
+    };
+
+    eventsController.updateEvent(request, createResponse(), vi.fn());
+
+    await vi.waitFor(() => {
+      expect(prisma.event.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            posterUrl: '/uploads/events/new-poster.png'
+          })
+        })
+      );
+      expect(unlink).toHaveBeenCalledWith(
+        path.join(poster.uploadDirectory, 'old-poster.png')
+      );
+      expect(request.posterPersisted).toBe(true);
+    });
+  });
+
+  it('removes an existing poster when requested during event update', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
+      id: 'event-1',
+      creatorId: 'user-1',
+      posterUrl: '/uploads/events/current-poster.png'
+    });
+    vi.spyOn(prisma.event, 'update').mockResolvedValue({
+      id: 'event-1',
+      posterUrl: null
+    });
+    const unlink = vi.spyOn(fs.promises, 'unlink').mockResolvedValue();
+    const response = createResponse();
+
+    eventsController.updateEvent({
+      params: { eventId: 'event-1' },
+      userId: 'user-1',
+      body: {
+        title: 'Updated meetup',
+        description: 'Updated description',
+        startAt: '2026-12-27T10:00:00.000Z',
+        endAt: '2026-12-27T12:00:00.000Z',
+        timeZone: 'UTC',
+        venueType: 'physical',
+        venue: 'Community Hall',
+        removePoster: 'true'
+      }
+    }, response, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(prisma.event.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ posterUrl: null })
+        })
+      );
+      expect(unlink).toHaveBeenCalledWith(
+        path.join(poster.uploadDirectory, 'current-poster.png')
+      );
+      expect(response.status).toHaveBeenCalledWith(200);
+    });
+  });
+
+  it('removes the event poster when deleting its event', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
+      id: 'event-1',
+      creatorId: 'user-1',
+      posterUrl: '/uploads/events/deleted-poster.webp'
+    });
+    vi.spyOn(prisma.event, 'delete').mockResolvedValue({ id: 'event-1' });
+    const unlink = vi.spyOn(fs.promises, 'unlink').mockResolvedValue();
+    const response = createResponse();
+
+    eventsController.deleteEvent({
+      params: { eventId: 'event-1' },
+      userId: 'user-1'
+    }, response, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(unlink).toHaveBeenCalledWith(
+        path.join(poster.uploadDirectory, 'deleted-poster.webp')
+      );
+      expect(response.status).toHaveBeenCalledWith(200);
     });
   });
 });

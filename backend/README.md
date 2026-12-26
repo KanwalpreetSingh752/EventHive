@@ -18,6 +18,10 @@ The API also opens a Socket.IO connection on the same HTTP server. Successful
 event creation, updates, and deletion emit an `events:changed` event that
 allows React clients to refresh their event data.
 
+Event posters are optional JPEG, PNG, or WebP files up to 5 MB. They are stored
+in `uploads/events`, served from `/uploads/events`, and replaced or removed
+when the event poster changes or the event is deleted.
+
 The Prisma schema is in `prisma/schema.prisma`. Event and user data are stored in PostgreSQL.
 
 The API exposes:

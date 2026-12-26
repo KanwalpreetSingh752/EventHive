@@ -2,6 +2,7 @@ const { validationResult } = require('express-validator');
 
 const prisma = require('../util/prisma');
 const socket = require('../socket');
+const { getPosterUrl, removePoster } = require('../util/poster');
 
 exports.getEvents = (req, res, next) => {
   const errors = validationResult(req);
@@ -67,10 +68,12 @@ exports.createEvent = (req, res, next) => {
         timeZone: req.body.timeZone,
         venueType: req.body.venueType,
         venue: req.body.venue,
+        posterUrl: getPosterUrl(req.file),
         creatorId: req.userId
       }
     })
     .then((event) => {
+      req.posterPersisted = true;
       socket.emitEventChange('created', event);
       res.status(201).json({
         message: 'event created successfully',
@@ -129,6 +132,12 @@ exports.updateEvent = (req, res, next) => {
         throw error;
       }
 
+      const posterUrl = req.file
+        ? getPosterUrl(req.file)
+        : req.body.removePoster === 'true'
+          ? null
+          : event.posterUrl;
+
       return prisma.event.update({
         where: { id: req.params.eventId },
         data: {
@@ -138,8 +147,17 @@ exports.updateEvent = (req, res, next) => {
           endAt: new Date(req.body.endAt),
           timeZone: req.body.timeZone,
           venueType: req.body.venueType,
-          venue: req.body.venue
+          venue: req.body.venue,
+          posterUrl: posterUrl
         }
+      }).then((updatedEvent) => {
+        req.posterPersisted = true;
+
+        if (event.posterUrl && event.posterUrl !== posterUrl) {
+          return removePoster(event.posterUrl).then(() => updatedEvent);
+        }
+
+        return updatedEvent;
       });
     })
     .then((event) => {
@@ -173,10 +191,13 @@ exports.deleteEvent = (req, res, next) => {
         throw error;
       }
 
-      return prisma.event.delete({ where: { id: req.params.eventId } });
+      return prisma.event.delete({ where: { id: req.params.eventId } })
+        .then((deletedEvent) => {
+          socket.emitEventChange('deleted', deletedEvent);
+          return removePoster(event.posterUrl).then(() => deletedEvent);
+        });
     })
-    .then((event) => {
-      socket.emitEventChange('deleted', event);
+    .then(() => {
       res.status(200).json({
         message: 'event deleted successfully'
       });

@@ -6,9 +6,13 @@ function EventCard({ event }) {
     <article className="event-card">
       <div className={`event-card-art ${event.venueType}`}>
         <span className="event-type">{event.venueType === 'online' ? 'Online' : 'In person'}</span>
-        <span className="event-art-mark" aria-hidden="true">
-          {event.venueType === 'online' ? '✦' : '✳'}
-        </span>
+        {event.posterUrl ? (
+          <img className="event-card-poster" src={event.posterUrl} alt={`${event.title} poster`} />
+        ) : (
+          <span className="event-art-mark" aria-hidden="true">
+            {event.venueType === 'online' ? '✦' : '✳'}
+          </span>
+        )}
       </div>
       <div className="event-card-content">
         <p className="event-date">{formatEventDate(event.startAt, event.timeZone)}</p>
