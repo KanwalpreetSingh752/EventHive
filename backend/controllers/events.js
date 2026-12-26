@@ -1,6 +1,7 @@
 const { validationResult } = require('express-validator');
 
 const prisma = require('../util/prisma');
+const socket = require('../socket');
 
 exports.getEvents = (req, res, next) => {
   const errors = validationResult(req);
@@ -70,6 +71,7 @@ exports.createEvent = (req, res, next) => {
       }
     })
     .then((event) => {
+      socket.emitEventChange('created', event);
       res.status(201).json({
         message: 'event created successfully',
         event: event
@@ -141,6 +143,7 @@ exports.updateEvent = (req, res, next) => {
       });
     })
     .then((event) => {
+      socket.emitEventChange('updated', event);
       res.status(200).json({
         message: 'event updated successfully',
         event: event
@@ -172,7 +175,8 @@ exports.deleteEvent = (req, res, next) => {
 
       return prisma.event.delete({ where: { id: req.params.eventId } });
     })
-    .then(() => {
+    .then((event) => {
+      socket.emitEventChange('deleted', event);
       res.status(200).json({
         message: 'event deleted successfully'
       });

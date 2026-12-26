@@ -6,6 +6,7 @@ const eventRoutes = require('./routes/events');
 const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
 const prisma = require('./util/prisma');
+const socket = require('./socket');
 
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -82,6 +83,7 @@ function startServer() {
     .$connect()
     .then(() => {
       const server = app.listen(port, () => {
+        socket.init(server);
         console.log(`EventHive API listening on port ${server.address().port}`);
       });
     })

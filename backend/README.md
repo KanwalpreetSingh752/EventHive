@@ -14,6 +14,10 @@ Set `CORS_ORIGIN` to a comma-separated list of allowed frontend origins when
 running the React app outside Vite's development proxy. The default is
 `http://localhost:5173`.
 
+The API also opens a Socket.IO connection on the same HTTP server. Successful
+event creation, updates, and deletion emit an `events:changed` event that
+allows React clients to refresh their event data.
+
 The Prisma schema is in `prisma/schema.prisma`. Event and user data are stored in PostgreSQL.
 
 The API exposes:

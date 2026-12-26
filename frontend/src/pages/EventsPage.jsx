@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import useAuth from '../context/useAuth';
 import { request } from '../util/api';
+import { getSocket } from '../util/socket';
 
 function EventsPage() {
   const { user } = useAuth();
@@ -64,6 +65,17 @@ function EventsPage() {
       ignore = true;
     };
   }, [page, queryKey, reload, venueType]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    const handleEventChange = () => setReload((value) => value + 1);
+
+    socket.on('events:changed', handleEventChange);
+
+    return () => {
+      socket.off('events:changed', handleEventChange);
+    };
+  }, []);
 
   function handleVenueChange(event) {
     setVenueType(event.target.value);
