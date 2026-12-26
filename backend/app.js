@@ -57,16 +57,22 @@ app.use((error, req, res, next) => {
   res.status(statusCode).json({ message, data: error.data });
 });
 
-prisma
-  .$connect()
-  .then(() => {
-    const server = app.listen(port, () => {
-      console.log(`EventHive API listening on port ${server.address().port}`);
+function startServer() {
+  prisma
+    .$connect()
+    .then(() => {
+      const server = app.listen(port, () => {
+        console.log(`EventHive API listening on port ${server.address().port}`);
+      });
+    })
+    .catch((error) => {
+      console.error('Failed to connect to PostgreSQL:', error.message);
+      process.exitCode = 1;
     });
-  })
-  .catch((error) => {
-    console.error('Failed to connect to PostgreSQL:', error.message);
-    process.exitCode = 1;
-  });
+}
+
+if (require.main === module) {
+  startServer();
+}
 
 module.exports = app;
