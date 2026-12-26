@@ -89,15 +89,40 @@ exports.createEvent = (req, res, next) => {
 };
 
 exports.getEvent = (req, res, next) => {
+  const include = {
+    _count: {
+      select: { attendees: true }
+    }
+  };
+
+  if (req.userId) {
+    include.attendees = {
+      where: { userId: req.userId },
+      select: { userId: true }
+    };
+  }
+
   prisma.event
-    .findUnique({ where: { id: req.params.eventId } })
+    .findUnique({
+      where: { id: req.params.eventId },
+      include: include
+    })
     .then((event) => {
       if (!event) {
         const error = new Error('Could not find event');
         error.statusCode = 404;
         throw error;
       }
-      res.status(200).json({ message: 'Event fetched', event: event });
+
+      const { _count, attendees = [], ...eventData } = event;
+      res.status(200).json({
+        message: 'Event fetched',
+        event: {
+          ...eventData,
+          attendeeCount: _count.attendees,
+          isAttending: attendees.length > 0
+        }
+      });
     })
     .catch((err) => {
       if (!err.statusCode) {

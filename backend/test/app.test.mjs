@@ -11,6 +11,7 @@ const authController = require('../controllers/auth');
 const eventsController = require('../controllers/events');
 const eventRoutes = require('../routes/events');
 const isAuth = require('../middleware/auth');
+const optionalAuth = require('../middleware/optional-auth');
 const prisma = require('../util/prisma');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -50,6 +51,47 @@ describe('EventHive API', () => {
 
     expect(() => isAuth(request, createResponse(), vi.fn())).toThrow(
       'Authentication required'
+    );
+  });
+
+  it('allows anonymous event detail requests through optional auth', () => {
+    const detailRoute = eventRoutes.stack.find((layer) =>
+      layer.route?.path === '/:eventId' && layer.route.methods.get
+    );
+    const request = {
+      get: vi.fn().mockReturnValue(undefined)
+    };
+    const next = vi.fn();
+
+    optionalAuth(request, createResponse(), next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(request.userId).toBeUndefined();
+    expect(detailRoute.route.stack[0].handle).toBe(optionalAuth);
+  });
+
+  it('uses a valid optional token and rejects an invalid one', () => {
+    const validRequest = {
+      get: vi.fn().mockReturnValue(
+        `Bearer ${jwt.sign({ userId: 'user-1' }, process.env.JWT_SECRET)}`
+      )
+    };
+    const validNext = vi.fn();
+
+    optionalAuth(validRequest, createResponse(), validNext);
+
+    expect(validRequest.userId).toBe('user-1');
+    expect(validNext).toHaveBeenCalledOnce();
+
+    const invalidRequest = {
+      get: vi.fn().mockReturnValue('Bearer invalid-token')
+    };
+    const invalidNext = vi.fn();
+
+    optionalAuth(invalidRequest, createResponse(), invalidNext);
+
+    expect(invalidNext).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 401 })
     );
   });
 
@@ -136,6 +178,72 @@ describe('EventHive API', () => {
           })
         })
       );
+    });
+  });
+
+  it('returns event attendee count and anonymous RSVP state', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
+      id: 'event-1',
+      title: 'Community meetup',
+      _count: { attendees: 4 }
+    });
+    const response = createResponse();
+
+    eventsController.getEvent({
+      params: { eventId: 'event-1' }
+    }, response, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(response.json).toHaveBeenCalledWith({
+        message: 'Event fetched',
+        event: {
+          id: 'event-1',
+          title: 'Community meetup',
+          attendeeCount: 4,
+          isAttending: false
+        }
+      });
+    });
+    expect(prisma.event.findUnique).toHaveBeenCalledWith({
+      where: { id: 'event-1' },
+      include: { _count: { select: { attendees: true } } }
+    });
+  });
+
+  it('returns signed-in users their RSVP state without exposing attendee records', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
+      id: 'event-1',
+      title: 'Community meetup',
+      _count: { attendees: 4 },
+      attendees: [{ userId: 'user-1' }]
+    });
+    const response = createResponse();
+
+    eventsController.getEvent({
+      params: { eventId: 'event-1' },
+      userId: 'user-1'
+    }, response, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(response.json).toHaveBeenCalledWith({
+        message: 'Event fetched',
+        event: {
+          id: 'event-1',
+          title: 'Community meetup',
+          attendeeCount: 4,
+          isAttending: true
+        }
+      });
+    });
+    expect(prisma.event.findUnique).toHaveBeenCalledWith({
+      where: { id: 'event-1' },
+      include: {
+        _count: { select: { attendees: true } },
+        attendees: {
+          where: { userId: 'user-1' },
+          select: { userId: true }
+        }
+      }
     });
   });
 

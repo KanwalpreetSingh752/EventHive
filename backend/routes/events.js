@@ -3,6 +3,7 @@ const { body, query } = require('express-validator');
 
 const eventsController = require('../controllers/events');
 const isAuth = require('../middleware/auth');
+const optionalAuth = require('../middleware/optional-auth');
 const uploadPoster = require('../middleware/upload-poster');
 const { getPosterUrl, removePoster } = require('../util/poster');
 
@@ -112,7 +113,7 @@ router.post('/', isAuth, uploadPoster, eventValidation, eventsController.createE
 router.post('/:eventId/rsvp', isAuth, eventsController.createEventRsvp);
 router.delete('/:eventId/rsvp', isAuth, eventsController.deleteEventRsvp);
 
-router.get('/:eventId', eventsController.getEvent);
+router.get('/:eventId', optionalAuth, eventsController.getEvent);
 router.put('/:eventId', isAuth, uploadPoster, eventValidation, eventsController.updateEvent);
 router.delete('/:eventId', isAuth, eventsController.deleteEvent);
 
