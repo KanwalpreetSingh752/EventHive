@@ -13,7 +13,7 @@ enum VenueType {
 }
 
 model Event {
-  id          String    @id @default(cuid())
+  id          String          @id @default(cuid())
   title       String
   description String
   startAt     DateTime
@@ -23,20 +23,33 @@ model Event {
   venue       String
   posterUrl   String?
   creatorId   String?
-  creator     User?     @relation(fields: [creatorId], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  creator     User?           @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  attendees   EventAttendee[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
   @@index([startAt])
   @@index([creatorId])
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  events       Event[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  passwordHash   String
+  events         Event[]
+  eventAttendees EventAttendee[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model EventAttendee {
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@index([userId])
 }
