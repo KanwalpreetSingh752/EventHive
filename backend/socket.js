@@ -25,3 +25,11 @@ exports.emitEventChange = (action, event) => {
 
   io.emit('events:changed', { action, event });
 };
+
+exports.emitRsvpChange = (eventId, attendeeCount) => {
+  if (!io) {
+    return;
+  }
+
+  io.emit('events:rsvp-changed', { eventId, attendeeCount });
+};

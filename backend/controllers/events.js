@@ -160,6 +160,7 @@ exports.createEventRsvp = (req, res, next) => {
     })
     .then(() => prisma.eventAttendee.count({ where: { eventId: eventId } }))
     .then((attendeeCount) => {
+      socket.emitRsvpChange(eventId, attendeeCount);
       res.status(200).json({
         message: 'event RSVP saved successfully',
         rsvp: {
@@ -197,6 +198,7 @@ exports.deleteEventRsvp = (req, res, next) => {
     })
     .then(() => prisma.eventAttendee.count({ where: { eventId: eventId } }))
     .then((attendeeCount) => {
+      socket.emitRsvpChange(eventId, attendeeCount);
       res.status(200).json({
         message: 'event RSVP removed successfully',
         rsvp: {

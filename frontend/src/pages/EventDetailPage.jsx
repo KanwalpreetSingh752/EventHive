@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../context/useAuth';
 import { formatEventDate } from '../util/date';
 import { request } from '../util/api';
+import { getSocket } from '../util/socket';
 
 function EventDetailPage() {
   const { eventId } = useParams();
@@ -37,6 +38,27 @@ function EventDetailPage() {
 
     return () => {
       ignore = true;
+    };
+  }, [eventId]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    const handleRsvpChange = ({ eventId: changedEventId, attendeeCount }) => {
+      if (changedEventId !== eventId) {
+        return;
+      }
+
+      setEvent((currentEvent) => (
+        currentEvent
+          ? { ...currentEvent, attendeeCount: attendeeCount }
+          : currentEvent
+      ));
+    };
+
+    socket.on('events:rsvp-changed', handleRsvpChange);
+
+    return () => {
+      socket.off('events:rsvp-changed', handleRsvpChange);
     };
   }, [eventId]);
 

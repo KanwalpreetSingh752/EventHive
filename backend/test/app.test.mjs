@@ -13,6 +13,7 @@ const eventRoutes = require('../routes/events');
 const isAuth = require('../middleware/auth');
 const optionalAuth = require('../middleware/optional-auth');
 const prisma = require('../util/prisma');
+const socket = require('../socket');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
@@ -254,6 +255,7 @@ describe('EventHive API', () => {
       userId: 'user-1'
     });
     vi.spyOn(prisma.eventAttendee, 'count').mockResolvedValue(1);
+    const emitRsvpChange = vi.spyOn(socket, 'emitRsvpChange');
     const firstResponse = createResponse();
     const secondResponse = createResponse();
     const request = {
@@ -280,12 +282,14 @@ describe('EventHive API', () => {
       create: { eventId: 'event-1', userId: 'user-1' },
       update: {}
     });
+    expect(emitRsvpChange).toHaveBeenCalledWith('event-1', 1);
   });
 
   it('removes only the authenticated user RSVP', async () => {
     vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({ id: 'event-1' });
     vi.spyOn(prisma.eventAttendee, 'deleteMany').mockResolvedValue({ count: 1 });
     vi.spyOn(prisma.eventAttendee, 'count').mockResolvedValue(0);
+    const emitRsvpChange = vi.spyOn(socket, 'emitRsvpChange');
     const response = createResponse();
 
     eventsController.deleteEventRsvp({
@@ -302,6 +306,7 @@ describe('EventHive API', () => {
     expect(prisma.eventAttendee.deleteMany).toHaveBeenCalledWith({
       where: { eventId: 'event-1', userId: 'user-1' }
     });
+    expect(emitRsvpChange).toHaveBeenCalledWith('event-1', 0);
   });
 
   it('requires authentication for both event RSVP routes', () => {
