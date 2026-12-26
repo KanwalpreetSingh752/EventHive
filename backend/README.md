@@ -10,6 +10,10 @@ The API requires Node.js and PostgreSQL.
 4. Apply the schema with `npx prisma migrate dev`.
 5. Start the API with `npm run dev`.
 
+Set `CORS_ORIGIN` to a comma-separated list of allowed frontend origins when
+running the React app outside Vite's development proxy. The default is
+`http://localhost:5173`.
+
 The Prisma schema is in `prisma/schema.prisma`. Event and user data are stored in PostgreSQL.
 
 The API exposes:

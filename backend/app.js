@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const cors = require('cors');
 const eventRoutes = require('./routes/events');
 const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
@@ -22,6 +23,25 @@ if (!process.env.JWT_SECRET) {
 const app = express();
 
 app.use(express.json({ limit: '1mb' }));
+
+const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(null, false);
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400
+}));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/events', eventRoutes);
