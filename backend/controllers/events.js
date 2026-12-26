@@ -107,6 +107,87 @@ exports.getEvent = (req, res, next) => {
     });
 };
 
+exports.createEventRsvp = (req, res, next) => {
+  const eventId = req.params.eventId;
+
+  prisma.event
+    .findUnique({ where: { id: eventId } })
+    .then((event) => {
+      if (!event) {
+        const error = new Error('Could not find event');
+        error.statusCode = 404;
+        throw error;
+      }
+
+      return prisma.eventAttendee.upsert({
+        where: {
+          eventId_userId: {
+            eventId: eventId,
+            userId: req.userId
+          }
+        },
+        create: {
+          eventId: eventId,
+          userId: req.userId
+        },
+        update: {}
+      });
+    })
+    .then(() => prisma.eventAttendee.count({ where: { eventId: eventId } }))
+    .then((attendeeCount) => {
+      res.status(200).json({
+        message: 'event RSVP saved successfully',
+        rsvp: {
+          isAttending: true,
+          attendeeCount: attendeeCount
+        }
+      });
+    })
+    .catch((err) => {
+      if (!err.statusCode) {
+        err.statusCode = 500;
+      }
+      next(err);
+    });
+};
+
+exports.deleteEventRsvp = (req, res, next) => {
+  const eventId = req.params.eventId;
+
+  prisma.event
+    .findUnique({ where: { id: eventId } })
+    .then((event) => {
+      if (!event) {
+        const error = new Error('Could not find event');
+        error.statusCode = 404;
+        throw error;
+      }
+
+      return prisma.eventAttendee.deleteMany({
+        where: {
+          eventId: eventId,
+          userId: req.userId
+        }
+      });
+    })
+    .then(() => prisma.eventAttendee.count({ where: { eventId: eventId } }))
+    .then((attendeeCount) => {
+      res.status(200).json({
+        message: 'event RSVP removed successfully',
+        rsvp: {
+          isAttending: false,
+          attendeeCount: attendeeCount
+        }
+      });
+    })
+    .catch((err) => {
+      if (!err.statusCode) {
+        err.statusCode = 500;
+      }
+      next(err);
+    });
+};
+
 exports.updateEvent = (req, res, next) => {
   const errors = validationResult(req);
 

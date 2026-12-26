@@ -109,6 +109,9 @@ router.get(
 
 router.post('/', isAuth, uploadPoster, eventValidation, eventsController.createEvent);
 
+router.post('/:eventId/rsvp', isAuth, eventsController.createEventRsvp);
+router.delete('/:eventId/rsvp', isAuth, eventsController.deleteEventRsvp);
+
 router.get('/:eventId', eventsController.getEvent);
 router.put('/:eventId', isAuth, uploadPoster, eventValidation, eventsController.updateEvent);
 router.delete('/:eventId', isAuth, eventsController.deleteEvent);

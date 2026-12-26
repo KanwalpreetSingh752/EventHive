@@ -9,6 +9,7 @@ process.env.JWT_SECRET = 'test-secret';
 const healthController = require('../controllers/health');
 const authController = require('../controllers/auth');
 const eventsController = require('../controllers/events');
+const eventRoutes = require('../routes/events');
 const isAuth = require('../middleware/auth');
 const prisma = require('../util/prisma');
 const bcrypt = require('bcryptjs');
@@ -136,6 +137,103 @@ describe('EventHive API', () => {
         })
       );
     });
+  });
+
+  it('creates an idempotent RSVP and returns the attendee count', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({ id: 'event-1' });
+    vi.spyOn(prisma.eventAttendee, 'upsert').mockResolvedValue({
+      eventId: 'event-1',
+      userId: 'user-1'
+    });
+    vi.spyOn(prisma.eventAttendee, 'count').mockResolvedValue(1);
+    const firstResponse = createResponse();
+    const secondResponse = createResponse();
+    const request = {
+      params: { eventId: 'event-1' },
+      userId: 'user-1'
+    };
+
+    eventsController.createEventRsvp(request, firstResponse, vi.fn());
+    await vi.waitFor(() => {
+      expect(firstResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    eventsController.createEventRsvp(request, secondResponse, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(secondResponse.json).toHaveBeenCalledWith({
+        message: 'event RSVP saved successfully',
+        rsvp: { isAttending: true, attendeeCount: 1 }
+      });
+    });
+    expect(prisma.eventAttendee.upsert).toHaveBeenCalledTimes(2);
+    expect(prisma.eventAttendee.upsert).toHaveBeenCalledWith({
+      where: { eventId_userId: { eventId: 'event-1', userId: 'user-1' } },
+      create: { eventId: 'event-1', userId: 'user-1' },
+      update: {}
+    });
+  });
+
+  it('removes only the authenticated user RSVP', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({ id: 'event-1' });
+    vi.spyOn(prisma.eventAttendee, 'deleteMany').mockResolvedValue({ count: 1 });
+    vi.spyOn(prisma.eventAttendee, 'count').mockResolvedValue(0);
+    const response = createResponse();
+
+    eventsController.deleteEventRsvp({
+      params: { eventId: 'event-1' },
+      userId: 'user-1'
+    }, response, vi.fn());
+
+    await vi.waitFor(() => {
+      expect(response.json).toHaveBeenCalledWith({
+        message: 'event RSVP removed successfully',
+        rsvp: { isAttending: false, attendeeCount: 0 }
+      });
+    });
+    expect(prisma.eventAttendee.deleteMany).toHaveBeenCalledWith({
+      where: { eventId: 'event-1', userId: 'user-1' }
+    });
+  });
+
+  it('requires authentication for both event RSVP routes', () => {
+    const postRoute = eventRoutes.stack.find((layer) =>
+      layer.route?.path === '/:eventId/rsvp' && layer.route.methods.post
+    );
+    const deleteRoute = eventRoutes.stack.find((layer) =>
+      layer.route?.path === '/:eventId/rsvp' && layer.route.methods.delete
+    );
+
+    expect(postRoute.route.stack[0].handle).toBe(isAuth);
+    expect(deleteRoute.route.stack[0].handle).toBe(isAuth);
+  });
+
+  it('returns 404 without changing RSVPs when the event does not exist', async () => {
+    vi.spyOn(prisma.event, 'findUnique').mockResolvedValue(null);
+    vi.spyOn(prisma.eventAttendee, 'upsert');
+    vi.spyOn(prisma.eventAttendee, 'deleteMany');
+    const createNext = vi.fn();
+    const deleteNext = vi.fn();
+
+    eventsController.createEventRsvp({
+      params: { eventId: 'missing-event' },
+      userId: 'user-1'
+    }, createResponse(), createNext);
+    eventsController.deleteEventRsvp({
+      params: { eventId: 'missing-event' },
+      userId: 'user-1'
+    }, createResponse(), deleteNext);
+
+    await vi.waitFor(() => {
+      expect(createNext).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 404 })
+      );
+      expect(deleteNext).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 404 })
+      );
+    });
+    expect(prisma.eventAttendee.upsert).not.toHaveBeenCalled();
+    expect(prisma.eventAttendee.deleteMany).not.toHaveBeenCalled();
   });
 
   it('creates an event for the authenticated user', async () => {
