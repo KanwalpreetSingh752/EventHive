@@ -8,7 +8,8 @@ React pages for signup, login, event discovery, event details, and event managem
 2. Install frontend dependencies with `npm install`.
 3. Start Vite with `npm run dev`.
 
-Vite proxies `/api` requests to `http://localhost:3000`.
+Vite proxies `/api`, `/uploads`, and `/socket.io` requests to
+`http://localhost:3000`. The Socket.IO proxy supports WebSocket upgrades.
 
 ## Pages
 

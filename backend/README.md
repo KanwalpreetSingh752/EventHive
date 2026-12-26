@@ -14,9 +14,9 @@ Set `CORS_ORIGIN` to a comma-separated list of allowed frontend origins when
 running the React app outside Vite's development proxy. The default is
 `http://localhost:5173`.
 
-The API also opens a Socket.IO connection on the same HTTP server. Successful
-event creation, updates, and deletion emit an `events:changed` event that
-allows React clients to refresh their event data.
+The API also opens a Socket.IO connection on the same HTTP server. Event
+creation, updates, and deletion emit `events:changed`. RSVP operations emit
+`events:rsvp-changed` with the event ID and attendee count.
 
 Event posters are optional JPEG, PNG, or WebP files up to 5 MB. They are stored
 in `uploads/events`, served from `/uploads/events`, and replaced or removed
@@ -30,11 +30,15 @@ The API exposes:
 - `POST /api/auth/login`
 - `GET /api/events?page=1&perPage=10&venueType=physical`
 - `GET /api/events/:eventId`
+- `POST /api/events/:eventId/rsvp`
+- `DELETE /api/events/:eventId/rsvp`
 - `POST /api/events`
 - `PUT /api/events/:eventId`
 - `DELETE /api/events/:eventId`
 
-Event creation, updates, and deletion require:
+Event detail reads are public. Supplying an optional valid token includes the
+attendee count and the caller's RSVP state. RSVP actions, event creation, and
+event updates/deletion require:
 
 ```text
 Authorization: Bearer <token>
