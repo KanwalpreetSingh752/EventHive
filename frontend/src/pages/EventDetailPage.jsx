@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../context/useAuth';
 import { formatEventDate } from '../util/date';
-import { request } from '../util/api';
+import { getErrorMessage, request } from '../util/api';
 import { getSocket } from '../util/socket';
 
 function EventDetailPage() {
   const { eventId } = useParams();
   const { user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [event, setEvent] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isRsvpSubmitting, setIsRsvpSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [deleteError, setDeleteError] = useState('');
+  const [rsvpError, setRsvpError] = useState('');
   const isOwner = Boolean(user && event && event.creatorId === user.id);
 
   useEffect(() => {
@@ -79,6 +82,45 @@ function EventDetailPage() {
     }
   }
 
+  async function handleRsvp() {
+    if (!user) {
+      navigate('/login', {
+        state: {
+          from: {
+            pathname: location.pathname,
+            search: location.search,
+            hash: location.hash
+          }
+        }
+      });
+      return;
+    }
+
+    setRsvpError('');
+    setIsRsvpSubmitting(true);
+
+    try {
+      const response = await request(
+        `/api/events/${eventId}/rsvp`,
+        { method: event.isAttending ? 'DELETE' : 'POST' }
+      );
+
+      setEvent((currentEvent) => (
+        currentEvent
+          ? {
+              ...currentEvent,
+              isAttending: response.rsvp.isAttending,
+              attendeeCount: response.rsvp.attendeeCount
+            }
+          : currentEvent
+      ));
+    } catch (requestError) {
+      setRsvpError(getErrorMessage(requestError));
+    } finally {
+      setIsRsvpSubmitting(false);
+    }
+  }
+
   if (isLoading) {
     return <div className="loading-state page-container">Loading event…</div>;
   }
@@ -138,6 +180,37 @@ function EventDetailPage() {
                 <strong>{event.venue}</strong>
               )}
             </div>
+          </div>
+          <div className="rsvp-panel">
+            <div className="attendee-summary">
+              <strong>{event.attendeeCount ?? 0}</strong>
+              <span>
+                {(event.attendeeCount ?? 0) === 1 ? 'person is going' : 'people are going'}
+              </span>
+            </div>
+            {rsvpError && <div className="form-error rsvp-error" role="alert">{rsvpError}</div>}
+            {user ? (
+              <button
+                className={`button rsvp-button ${event.isAttending ? 'button-outline' : ''}`}
+                disabled={isRsvpSubmitting}
+                onClick={handleRsvp}
+                type="button"
+              >
+                {isRsvpSubmitting
+                  ? 'Saving…'
+                  : event.isAttending
+                    ? 'Leave event'
+                    : 'Join event'}
+              </button>
+            ) : (
+              <button
+                className="button rsvp-button"
+                onClick={handleRsvp}
+                type="button"
+              >
+                Sign in to RSVP
+              </button>
+            )}
           </div>
           {isOwner && <div className="owner-note">You’re hosting this event.</div>}
         </aside>

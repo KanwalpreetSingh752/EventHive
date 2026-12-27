@@ -829,6 +829,35 @@
   font-weight: 700;
 }
 
+.rsvp-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.attendee-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.attendee-summary strong {
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+.rsvp-button {
+  width: 100%;
+}
+
+.rsvp-error {
+  margin: 0;
+}
+
 .form-page {
   width: min(780px, 100%);
 }

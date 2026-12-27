@@ -14,7 +14,12 @@ function AuthPage({ mode }) {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const signupMessage = location.state?.message;
-  const destination = location.state?.from?.pathname ?? '/';
+  const redirectLocation = location.state?.from;
+  const destination = typeof redirectLocation === 'string'
+    ? redirectLocation
+    : redirectLocation
+      ? `${redirectLocation.pathname ?? '/'}${redirectLocation.search ?? ''}${redirectLocation.hash ?? ''}`
+      : '/';
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -63,10 +68,18 @@ function AuthPage({ mode }) {
       </div>
       <div className="auth-panel">
         <div className="auth-tabs" aria-label="Account">
-          <Link className={!isSignup ? 'selected' : ''} to="/login">
+          <Link
+            className={!isSignup ? 'selected' : ''}
+            to="/login"
+            state={redirectLocation ? { from: redirectLocation } : undefined}
+          >
             Log in
           </Link>
-          <Link className={isSignup ? 'selected' : ''} to="/signup">
+          <Link
+            className={isSignup ? 'selected' : ''}
+            to="/signup"
+            state={redirectLocation ? { from: redirectLocation } : undefined}
+          >
             Sign up
           </Link>
         </div>
