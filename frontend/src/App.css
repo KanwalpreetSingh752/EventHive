@@ -328,6 +328,36 @@
   font-weight: 600;
 }
 
+.event-discovery-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.search-control {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.search-control input {
+  width: 220px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.search-control input::placeholder {
+  color: #aaa4b4;
+}
+
 .filter-control select,
 .event-form select {
   min-height: 44px;
@@ -1043,6 +1073,18 @@
 
   .section-heading {
     align-items: flex-start;
+  }
+
+  .event-discovery-controls {
+    width: 100%;
+  }
+
+  .search-control {
+    flex: 1;
+  }
+
+  .search-control input {
+    width: 100%;
   }
 
   .section-heading h2 {

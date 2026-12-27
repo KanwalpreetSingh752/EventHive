@@ -103,7 +103,15 @@ router.get(
     query('venueType')
       .optional()
       .isIn(['physical', 'online'])
-      .withMessage('Venue type must be physical or online')
+      .withMessage('Venue type must be physical or online'),
+    query('search')
+      .optional()
+      .isString()
+      .withMessage('Search must be a string')
+      .bail()
+      .trim()
+      .isLength({ min: 1, max: 100 })
+      .withMessage('Search must contain between 1 and 100 characters')
   ],
   eventsController.getEvents
 );

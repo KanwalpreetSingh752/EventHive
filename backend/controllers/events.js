@@ -17,7 +17,19 @@ exports.getEvents = (req, res, next) => {
   const page = Number(req.query.page ?? 1);
   const perPage = Number(req.query.perPage ?? 10);
   const venueType = req.query.venueType;
-  const where = venueType ? { venueType: venueType } : {};
+  const search = req.query.search?.trim();
+  const where = {
+    ...(venueType ? { venueType: venueType } : {}),
+    ...(search
+      ? {
+          OR: [
+            { title: { contains: search, mode: 'insensitive' } },
+            { description: { contains: search, mode: 'insensitive' } },
+            { venue: { contains: search, mode: 'insensitive' } }
+          ]
+        }
+      : {})
+  };
 
   Promise.all([
     prisma.event.findMany({

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import useAuth from '../context/useAuth';
 import { request } from '../util/api';
@@ -7,11 +7,16 @@ import { getSocket } from '../util/socket';
 
 function EventsPage() {
   const { user } = useAuth();
-  const [venueType, setVenueType] = useState('');
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialPage = Number(searchParams.get('page') ?? 1);
+  const [venueType, setVenueType] = useState(searchParams.get('venueType') ?? '');
+  const [search, setSearch] = useState(searchParams.get('search') ?? '');
+  const [page, setPage] = useState(
+    Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1
+  );
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
-  const queryKey = `${page}:${venueType}`;
+  const queryKey = `${page}:${venueType}:${search}`;
   const currentResult = result?.key === queryKey ? result : null;
   const events = currentResult?.events ?? [];
   const pagination = currentResult?.pagination ?? {
@@ -32,6 +37,10 @@ function EventsPage() {
 
     if (venueType) {
       params.set('venueType', venueType);
+    }
+
+    if (search) {
+      params.set('search', search);
     }
 
     request(`/api/events?${params.toString()}`)
@@ -64,7 +73,7 @@ function EventsPage() {
     return () => {
       ignore = true;
     };
-  }, [page, queryKey, reload, venueType]);
+  }, [page, queryKey, reload, search, venueType]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -78,8 +87,41 @@ function EventsPage() {
   }, []);
 
   function handleVenueChange(event) {
-    setVenueType(event.target.value);
+    const nextVenueType = event.target.value;
+    setVenueType(nextVenueType);
     setPage(1);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', '1');
+    if (nextVenueType) {
+      nextParams.set('venueType', nextVenueType);
+    } else {
+      nextParams.delete('venueType');
+    }
+    setSearchParams(nextParams);
+  }
+
+  function handleSearchChange(event) {
+    const nextSearch = event.target.value;
+    setSearch(nextSearch);
+    setPage(1);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', '1');
+    if (nextSearch) {
+      nextParams.set('search', nextSearch);
+    } else {
+      nextParams.delete('search');
+    }
+    setSearchParams(nextParams);
+  }
+
+  function handlePageChange(nextPage) {
+    setPage(nextPage);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', String(nextPage));
+    setSearchParams(nextParams);
   }
 
   return (
@@ -111,14 +153,26 @@ function EventsPage() {
             <h2>Find your next thing</h2>
             <p className="muted">Good plans are better when they’re shared.</p>
           </div>
-          <label className="filter-control">
-            <span>Show</span>
-            <select onChange={handleVenueChange} value={venueType}>
-              <option value="">All events</option>
-              <option value="physical">In person</option>
-              <option value="online">Online</option>
-            </select>
-          </label>
+          <div className="event-discovery-controls">
+            <label className="search-control">
+              <span>Search</span>
+              <input
+                maxLength="100"
+                onChange={handleSearchChange}
+                placeholder="Search events"
+                type="search"
+                value={search}
+              />
+            </label>
+            <label className="filter-control">
+              <span>Show</span>
+              <select onChange={handleVenueChange} value={venueType}>
+                <option value="">All events</option>
+                <option value="physical">In person</option>
+                <option value="online">Online</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {error ? (
@@ -144,7 +198,7 @@ function EventsPage() {
                 <button
                   className="button button-outline"
                   disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  onClick={() => handlePageChange(page - 1)}
                   type="button"
                 >
                   Previous
@@ -153,7 +207,7 @@ function EventsPage() {
                 <button
                   className="button button-outline"
                   disabled={page >= pagination.totalPages}
-                  onClick={() => setPage(page + 1)}
+                  onClick={() => handlePageChange(page + 1)}
                   type="button"
                 >
                   Next
@@ -165,7 +219,13 @@ function EventsPage() {
           <div className="empty-state">
             <span className="empty-icon" aria-hidden="true">✳</span>
             <h3>No events just yet</h3>
-            <p>{venueType ? 'Try another filter, or check back soon.' : 'Be the first to bring people together.'}</p>
+            <p>
+              {search
+                ? 'Try another search or broaden your filters.'
+                : venueType
+                  ? 'Try another filter, or check back soon.'
+                  : 'Be the first to bring people together.'}
+            </p>
             {user && <Link className="button" to="/events/new">Create an event</Link>}
           </div>
         )}
