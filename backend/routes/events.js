@@ -24,6 +24,9 @@ const eventValidation = [
     .trim()
     .isLength({ min: 5 })
     .withMessage('Description must be at least 5 characters'),
+  body('category')
+    .isIn(['music', 'technology', 'sports', 'education', 'community', 'arts'])
+    .withMessage('Category must be music, technology, sports, education, community, or arts'),
   body('startAt')
     .isISO8601({ strict: true })
     .withMessage('Start time must be a valid ISO 8601 date')
@@ -104,6 +107,10 @@ router.get(
       .optional()
       .isIn(['physical', 'online'])
       .withMessage('Venue type must be physical or online'),
+    query('category')
+      .optional()
+      .isIn(['music', 'technology', 'sports', 'education', 'community', 'arts'])
+      .withMessage('Category must be music, technology, sports, education, community, or arts'),
     query('search')
       .optional()
       .isString()

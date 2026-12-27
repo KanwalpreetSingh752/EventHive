@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { getCategoryLabel } from '../util/categories';
 import { formatEventDate } from '../util/date';
 
 function EventCard({ event }) {
@@ -6,6 +7,7 @@ function EventCard({ event }) {
     <article className="event-card">
       <div className={`event-card-art ${event.venueType}`}>
         <span className="event-type">{event.venueType === 'online' ? 'Online' : 'In person'}</span>
+        <span className="event-category">{getCategoryLabel(event.category)}</span>
         {event.posterUrl ? (
           <img className="event-card-poster" src={event.posterUrl} alt={`${event.title} poster`} />
         ) : (

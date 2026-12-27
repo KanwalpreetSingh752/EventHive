@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../context/useAuth';
 import { formatEventDate } from '../util/date';
 import { getErrorMessage, request } from '../util/api';
+import { getCategoryLabel } from '../util/categories';
 import { getSocket } from '../util/socket';
 
 function EventDetailPage() {
@@ -166,6 +167,7 @@ function EventDetailPage() {
       <Link className="back-link" to="/">← All events</Link>
       <div className={`detail-banner ${event.venueType}`}>
         <span className="event-type">{event.venueType === 'online' ? 'Online event' : 'In-person event'}</span>
+        <span className="event-category">{getCategoryLabel(event.category)}</span>
         {event.posterUrl ? (
           <img className="detail-poster" src={event.posterUrl} alt={`${event.title} poster`} />
         ) : (

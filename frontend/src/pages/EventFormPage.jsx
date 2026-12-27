@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import useAuth from '../context/useAuth';
 import { getErrorMessage, request } from '../util/api';
+import { EVENT_CATEGORIES } from '../util/categories';
 import { formatDateTimeForInput, toISOStringInTimeZone } from '../util/date';
 
 const initialForm = {
   title: '',
   description: '',
+  category: 'community',
   startAt: '',
   endAt: '',
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -58,6 +60,7 @@ function EventFormPage() {
         setForm({
           title: response.event.title,
           description: response.event.description,
+          category: response.event.category ?? 'community',
           startAt: formatDateTimeForInput(response.event.startAt, response.event.timeZone),
           endAt: formatDateTimeForInput(response.event.endAt, response.event.timeZone),
           timeZone: response.event.timeZone,
@@ -112,6 +115,7 @@ function EventFormPage() {
       const eventData = {
         title: form.title.trim(),
         description: form.description.trim(),
+        category: form.category,
         startAt: toISOStringInTimeZone(form.startAt, form.timeZone),
         endAt: toISOStringInTimeZone(form.endAt, form.timeZone),
         timeZone: form.timeZone,
@@ -192,6 +196,14 @@ function EventFormPage() {
             rows="5"
             value={form.description}
           />
+        </label>
+        <label>
+          Category
+          <select name="category" onChange={handleChange} required value={form.category}>
+            {EVENT_CATEGORIES.map((category) => (
+              <option key={category.value} value={category.value}>{category.label}</option>
+            ))}
+          </select>
         </label>
         <label>
           Starts

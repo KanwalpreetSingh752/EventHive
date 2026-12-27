@@ -17,9 +17,11 @@ exports.getEvents = (req, res, next) => {
   const page = Number(req.query.page ?? 1);
   const perPage = Number(req.query.perPage ?? 10);
   const venueType = req.query.venueType;
+  const category = req.query.category;
   const search = req.query.search?.trim();
   const where = {
     ...(venueType ? { venueType: venueType } : {}),
+    ...(category ? { category: category } : {}),
     ...(search
       ? {
           OR: [
@@ -75,6 +77,7 @@ exports.createEvent = (req, res, next) => {
       data: {
         title: req.body.title,
         description: req.body.description,
+        category: req.body.category,
         startAt: new Date(req.body.startAt),
         endAt: new Date(req.body.endAt),
         timeZone: req.body.timeZone,
@@ -263,6 +266,7 @@ exports.updateEvent = (req, res, next) => {
         data: {
           title: req.body.title,
           description: req.body.description,
+          category: req.body.category,
           startAt: new Date(req.body.startAt),
           endAt: new Date(req.body.endAt),
           timeZone: req.body.timeZone,

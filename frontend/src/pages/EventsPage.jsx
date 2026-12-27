@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import useAuth from '../context/useAuth';
 import { request } from '../util/api';
+import { EVENT_CATEGORIES } from '../util/categories';
 import { getSocket } from '../util/socket';
 
 function EventsPage() {
@@ -10,13 +11,14 @@ function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialPage = Number(searchParams.get('page') ?? 1);
   const [venueType, setVenueType] = useState(searchParams.get('venueType') ?? '');
+  const [category, setCategory] = useState(searchParams.get('category') ?? '');
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [page, setPage] = useState(
     Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1
   );
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
-  const queryKey = `${page}:${venueType}:${search}`;
+  const queryKey = `${page}:${venueType}:${category}:${search}`;
   const currentResult = result?.key === queryKey ? result : null;
   const events = currentResult?.events ?? [];
   const pagination = currentResult?.pagination ?? {
@@ -37,6 +39,10 @@ function EventsPage() {
 
     if (venueType) {
       params.set('venueType', venueType);
+    }
+
+    if (category) {
+      params.set('category', category);
     }
 
     if (search) {
@@ -73,7 +79,7 @@ function EventsPage() {
     return () => {
       ignore = true;
     };
-  }, [page, queryKey, reload, search, venueType]);
+  }, [page, queryKey, reload, search, venueType, category]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -97,6 +103,21 @@ function EventsPage() {
       nextParams.set('venueType', nextVenueType);
     } else {
       nextParams.delete('venueType');
+    }
+    setSearchParams(nextParams);
+  }
+
+  function handleCategoryChange(event) {
+    const nextCategory = event.target.value;
+    setCategory(nextCategory);
+    setPage(1);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', '1');
+    if (nextCategory) {
+      nextParams.set('category', nextCategory);
+    } else {
+      nextParams.delete('category');
     }
     setSearchParams(nextParams);
   }
@@ -165,11 +186,20 @@ function EventsPage() {
               />
             </label>
             <label className="filter-control">
-              <span>Show</span>
+              <span>Venue</span>
               <select onChange={handleVenueChange} value={venueType}>
                 <option value="">All events</option>
                 <option value="physical">In person</option>
                 <option value="online">Online</option>
+              </select>
+            </label>
+            <label className="filter-control">
+              <span>Category</span>
+              <select onChange={handleCategoryChange} value={category}>
+                <option value="">All categories</option>
+                {EVENT_CATEGORIES.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -222,7 +252,7 @@ function EventsPage() {
             <p>
               {search
                 ? 'Try another search or broaden your filters.'
-                : venueType
+                : venueType || category
                   ? 'Try another filter, or check back soon.'
                   : 'Be the first to bring people together.'}
             </p>

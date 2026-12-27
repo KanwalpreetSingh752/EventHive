@@ -182,6 +182,40 @@ describe('EventHive API', () => {
     });
   });
 
+  it('filters events by category alongside other list filters', async () => {
+    const findMany = vi.spyOn(prisma.event, 'findMany').mockResolvedValue([]);
+    const count = vi.spyOn(prisma.event, 'count').mockResolvedValue(0);
+    const response = createResponse();
+
+    eventsController.getEvents({
+      query: {
+        page: '1',
+        perPage: '10',
+        venueType: 'physical',
+        category: 'arts',
+        search: 'gallery'
+      }
+    }, response, vi.fn());
+
+    const expectedWhere = {
+      venueType: 'physical',
+      category: 'arts',
+      OR: [
+        { title: { contains: 'gallery', mode: 'insensitive' } },
+        { description: { contains: 'gallery', mode: 'insensitive' } },
+        { venue: { contains: 'gallery', mode: 'insensitive' } }
+      ]
+    };
+
+    await vi.waitFor(() => {
+      expect(response.status).toHaveBeenCalledWith(200);
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expectedWhere })
+      );
+      expect(count).toHaveBeenCalledWith({ where: expectedWhere });
+    });
+  });
+
   it('returns event attendee count and anonymous RSVP state', async () => {
     vi.spyOn(prisma.event, 'findUnique').mockResolvedValue({
       id: 'event-1',
@@ -358,6 +392,7 @@ describe('EventHive API', () => {
       body: {
         title: 'Community meetup',
         description: 'Meet the community',
+        category: 'community',
         startAt: '2026-12-27T10:00:00.000Z',
         endAt: '2026-12-27T12:00:00.000Z',
         timeZone: 'UTC',
@@ -369,7 +404,10 @@ describe('EventHive API', () => {
     await vi.waitFor(() => {
       expect(prisma.event.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ creatorId: 'user-1' })
+          data: expect.objectContaining({
+            creatorId: 'user-1',
+            category: 'community'
+          })
         })
       );
       expect(response.status).toHaveBeenCalledWith(201);
@@ -494,6 +532,7 @@ describe('EventHive API', () => {
       body: {
         title: 'Updated meetup',
         description: 'Updated description',
+        category: 'arts',
         startAt: '2026-12-27T10:00:00.000Z',
         endAt: '2026-12-27T12:00:00.000Z',
         timeZone: 'UTC',

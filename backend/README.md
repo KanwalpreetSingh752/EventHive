@@ -28,7 +28,7 @@ The API exposes:
 
 - `POST /api/auth/signup`
 - `POST /api/auth/login`
-- `GET /api/events?page=1&perPage=10&venueType=physical`
+- `GET /api/events?page=1&perPage=10&venueType=physical&category=arts&search=gallery`
 - `GET /api/events/:eventId`
 - `POST /api/events/:eventId/rsvp`
 - `DELETE /api/events/:eventId/rsvp`
@@ -47,3 +47,7 @@ Authorization: Bearer <token>
 New events are assigned to the authenticated user. Existing events remain
 available for public reads, but events without an assigned owner cannot be
 updated or deleted through the API.
+
+Events must use one of the supported categories: `music`, `technology`,
+`sports`, `education`, `community`, or `arts`. Existing events are migrated to
+the `community` category.

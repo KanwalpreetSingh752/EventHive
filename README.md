@@ -6,7 +6,9 @@ persistence, and Socket.IO updates.
 
 ## Features
 
-- Browse public events with pagination and venue-type filtering.
+- Browse public events with pagination, text search, venue-type, and category
+  filtering.
+- Categorize events as music, technology, sports, education, community, or arts.
 - Create accounts and sign in with JWT authentication.
 - Create, edit, and delete events; management actions are limited to the event
   owner.
@@ -16,10 +18,6 @@ persistence, and Socket.IO updates.
   join/cancel requests.
 - Return attendee counts and the signed-in user's RSVP state from event detail
   requests; broadcast RSVP count updates in real time.
-
-> RSVP endpoints and realtime count updates are available in the API. The
-> current frontend does not yet include RSVP controls or display the attendee
-> count.
 
 ## Architecture
 
@@ -137,7 +135,7 @@ Authorization: Bearer <token>
 | `GET` | `/api/health` | Public | Check API health. |
 | `POST` | `/api/auth/signup` | Public | Create an account. |
 | `POST` | `/api/auth/login` | Public | Sign in and receive a JWT. |
-| `GET` | `/api/events` | Public | List events; accepts `page`, `perPage`, and `venueType`. |
+| `GET` | `/api/events` | Public | List events; accepts `page`, `perPage`, `venueType`, `category`, and `search`. |
 | `GET` | `/api/events/:eventId` | Public; optional Bearer token | Get event details, attendee count, and the caller's RSVP state when authenticated. |
 | `POST` | `/api/events` | Authenticated | Create an event. |
 | `PUT` | `/api/events/:eventId` | Event owner | Update an event. |
@@ -164,7 +162,8 @@ count:
 
 Event creation and updates accept event fields as JSON or as multipart form
 data when uploading a poster. Poster uploads are optional JPEG, PNG, or WebP
-images up to 5 MB.
+images up to 5 MB. Each event must have one of the categories `music`,
+`technology`, `sports`, `education`, `community`, or `arts`.
 
 ## Realtime events
 
