@@ -149,7 +149,8 @@ describe('EventHive API', () => {
     const validators = [
       query('page').optional().isInt({ min: 1 }),
       query('perPage').optional().isInt({ min: 1, max: 100 }),
-      query('dateRange').optional().isIn(['today', 'this-week', 'upcoming'])
+      query('dateRange').optional().isIn(['today', 'this-week', 'upcoming']),
+      query('sort').optional().isIn(['soonest', 'newest', 'popular'])
     ];
 
     for (const validator of validators) {
@@ -181,6 +182,27 @@ describe('EventHive API', () => {
         })
       );
     });
+  });
+
+  it.each([
+    [undefined, [{ startAt: 'asc' }, { id: 'asc' }]],
+    ['soonest', [{ startAt: 'asc' }, { id: 'asc' }]],
+    ['newest', [{ createdAt: 'desc' }, { id: 'asc' }]],
+    ['popular', [
+      { attendees: { _count: 'desc' } },
+      { startAt: 'asc' },
+      { id: 'asc' }
+    ]]
+  ])('sorts event results by %s', (sort, orderBy) => {
+    const findMany = vi.spyOn(prisma.event, 'findMany').mockResolvedValue([]);
+
+    eventsController.getEvents({
+      query: { sort: sort }
+    }, createResponse(), vi.fn());
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ orderBy: orderBy })
+    );
   });
 
   it('filters events by category alongside other list filters', async () => {

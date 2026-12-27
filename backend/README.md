@@ -28,7 +28,7 @@ The API exposes:
 
 - `POST /api/auth/signup`
 - `POST /api/auth/login`
-- `GET /api/events?page=1&perPage=10&venueType=physical&category=arts&search=gallery&dateRange=this-week&timeZone=America%2FLos_Angeles`
+- `GET /api/events?page=1&perPage=10&venueType=physical&category=arts&search=gallery&dateRange=this-week&timeZone=America%2FLos_Angeles&sort=popular`
 - `GET /api/events/:eventId`
 - `POST /api/events/:eventId/rsvp`
 - `DELETE /api/events/:eventId/rsvp`
@@ -55,3 +55,6 @@ the `community` category.
 The event list also accepts `dateRange=today`, `dateRange=this-week`, or
 `dateRange=upcoming`. Today and this-week windows use the supplied IANA
 `timeZone`; weeks begin on Monday.
+
+The optional `sort` parameter accepts `soonest` (default), `newest`, or
+`popular`. Popular events are ordered by RSVP count, then by start time.

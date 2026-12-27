@@ -143,7 +143,11 @@ router.get(
           throw error;
         }
       })
-      .withMessage('Time zone must be a valid IANA time zone')
+      .withMessage('Time zone must be a valid IANA time zone'),
+    query('sort')
+      .optional()
+      .isIn(['soonest', 'newest', 'popular'])
+      .withMessage('Sort must be soonest, newest, or popular')
   ],
   eventsController.getEvents
 );

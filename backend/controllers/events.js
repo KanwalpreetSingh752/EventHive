@@ -99,7 +99,13 @@ exports.getEvents = (req, res, next) => {
   const search = req.query.search?.trim();
   const dateRange = req.query.dateRange;
   const timeZone = req.query.timeZone ?? 'UTC';
+  const sort = req.query.sort ?? 'soonest';
   const dateFilter = getDateRangeFilter(dateRange, timeZone, new Date());
+  const orderBy = sort === 'newest'
+    ? [{ createdAt: 'desc' }, { id: 'asc' }]
+    : sort === 'popular'
+      ? [{ attendees: { _count: 'desc' } }, { startAt: 'asc' }, { id: 'asc' }]
+      : [{ startAt: 'asc' }, { id: 'asc' }];
   const where = {
     ...(venueType ? { venueType: venueType } : {}),
     ...(category ? { category: category } : {}),
@@ -118,7 +124,7 @@ exports.getEvents = (req, res, next) => {
   Promise.all([
     prisma.event.findMany({
       where: where,
-      orderBy: { startAt: 'asc' },
+      orderBy: orderBy,
       skip: (page - 1) * perPage,
       take: perPage
     }),

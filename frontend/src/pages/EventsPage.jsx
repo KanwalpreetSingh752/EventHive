@@ -13,13 +13,14 @@ function EventsPage() {
   const [venueType, setVenueType] = useState(searchParams.get('venueType') ?? '');
   const [category, setCategory] = useState(searchParams.get('category') ?? '');
   const [dateRange, setDateRange] = useState(searchParams.get('dateRange') ?? '');
+  const [sort, setSort] = useState(searchParams.get('sort') ?? 'soonest');
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [page, setPage] = useState(
     Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1
   );
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
-  const queryKey = `${page}:${venueType}:${category}:${dateRange}:${search}`;
+  const queryKey = `${page}:${venueType}:${category}:${dateRange}:${sort}:${search}`;
   const currentResult = result?.key === queryKey ? result : null;
   const events = currentResult?.events ?? [];
   const pagination = currentResult?.pagination ?? {
@@ -49,6 +50,10 @@ function EventsPage() {
     if (dateRange) {
       params.set('dateRange', dateRange);
       params.set('timeZone', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    }
+
+    if (sort !== 'soonest') {
+      params.set('sort', sort);
     }
 
     if (search) {
@@ -85,7 +90,7 @@ function EventsPage() {
     return () => {
       ignore = true;
     };
-  }, [page, queryKey, reload, search, venueType, category, dateRange]);
+  }, [page, queryKey, reload, search, venueType, category, dateRange, sort]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -139,6 +144,21 @@ function EventsPage() {
       nextParams.set('dateRange', nextDateRange);
     } else {
       nextParams.delete('dateRange');
+    }
+    setSearchParams(nextParams);
+  }
+
+  function handleSortChange(event) {
+    const nextSort = event.target.value;
+    setSort(nextSort);
+    setPage(1);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', '1');
+    if (nextSort === 'soonest') {
+      nextParams.delete('sort');
+    } else {
+      nextParams.set('sort', nextSort);
     }
     setSearchParams(nextParams);
   }
@@ -230,6 +250,14 @@ function EventsPage() {
                 <option value="today">Today</option>
                 <option value="this-week">This week</option>
                 <option value="upcoming">Upcoming</option>
+              </select>
+            </label>
+            <label className="filter-control">
+              <span>Sort</span>
+              <select onChange={handleSortChange} value={sort}>
+                <option value="soonest">Soonest</option>
+                <option value="newest">Newest</option>
+                <option value="popular">Most popular</option>
               </select>
             </label>
           </div>
