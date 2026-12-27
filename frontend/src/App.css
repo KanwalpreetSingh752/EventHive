@@ -850,6 +850,24 @@
   font-size: 1.25rem;
 }
 
+.rsvp-status {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.rsvp-status.going {
+  background: #e8f5ef;
+  color: #26745a;
+}
+
+.rsvp-status.not-going {
+  background: #f1eff7;
+  color: var(--muted);
+}
+
 .rsvp-button {
   width: 100%;
 }

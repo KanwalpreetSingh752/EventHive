@@ -99,10 +99,28 @@ function EventDetailPage() {
     setRsvpError('');
     setIsRsvpSubmitting(true);
 
+    const previousIsAttending = event.isAttending;
+    const previousAttendeeCount = event.attendeeCount ?? 0;
+    const nextIsAttending = !previousIsAttending;
+    const nextAttendeeCount = Math.max(
+      0,
+      previousAttendeeCount + (nextIsAttending ? 1 : -1)
+    );
+
+    setEvent((currentEvent) => (
+      currentEvent
+        ? {
+            ...currentEvent,
+            isAttending: nextIsAttending,
+            attendeeCount: nextAttendeeCount
+          }
+        : currentEvent
+    ));
+
     try {
       const response = await request(
         `/api/events/${eventId}/rsvp`,
-        { method: event.isAttending ? 'DELETE' : 'POST' }
+        { method: previousIsAttending ? 'DELETE' : 'POST' }
       );
 
       setEvent((currentEvent) => (
@@ -115,6 +133,15 @@ function EventDetailPage() {
           : currentEvent
       ));
     } catch (requestError) {
+      setEvent((currentEvent) => (
+        currentEvent
+          ? {
+              ...currentEvent,
+              isAttending: previousIsAttending,
+              attendeeCount: previousAttendeeCount
+            }
+          : currentEvent
+      ));
       setRsvpError(getErrorMessage(requestError));
     } finally {
       setIsRsvpSubmitting(false);
@@ -188,6 +215,11 @@ function EventDetailPage() {
                 {(event.attendeeCount ?? 0) === 1 ? 'person is going' : 'people are going'}
               </span>
             </div>
+            {user && (
+              <div className={`rsvp-status ${event.isAttending ? 'going' : 'not-going'}`}>
+                {event.isAttending ? 'Going' : 'Not going'}
+              </div>
+            )}
             {rsvpError && <div className="form-error rsvp-error" role="alert">{rsvpError}</div>}
             {user ? (
               <button
