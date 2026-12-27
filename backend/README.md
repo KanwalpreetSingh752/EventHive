@@ -28,7 +28,7 @@ The API exposes:
 
 - `POST /api/auth/signup`
 - `POST /api/auth/login`
-- `GET /api/events?page=1&perPage=10&venueType=physical&category=arts&search=gallery`
+- `GET /api/events?page=1&perPage=10&venueType=physical&category=arts&search=gallery&dateRange=this-week&timeZone=America%2FLos_Angeles`
 - `GET /api/events/:eventId`
 - `POST /api/events/:eventId/rsvp`
 - `DELETE /api/events/:eventId/rsvp`
@@ -51,3 +51,7 @@ updated or deleted through the API.
 Events must use one of the supported categories: `music`, `technology`,
 `sports`, `education`, `community`, or `arts`. Existing events are migrated to
 the `community` category.
+
+The event list also accepts `dateRange=today`, `dateRange=this-week`, or
+`dateRange=upcoming`. Today and this-week windows use the supplied IANA
+`timeZone`; weeks begin on Monday.

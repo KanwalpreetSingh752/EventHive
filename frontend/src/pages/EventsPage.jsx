@@ -12,13 +12,14 @@ function EventsPage() {
   const initialPage = Number(searchParams.get('page') ?? 1);
   const [venueType, setVenueType] = useState(searchParams.get('venueType') ?? '');
   const [category, setCategory] = useState(searchParams.get('category') ?? '');
+  const [dateRange, setDateRange] = useState(searchParams.get('dateRange') ?? '');
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [page, setPage] = useState(
     Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1
   );
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState(null);
-  const queryKey = `${page}:${venueType}:${category}:${search}`;
+  const queryKey = `${page}:${venueType}:${category}:${dateRange}:${search}`;
   const currentResult = result?.key === queryKey ? result : null;
   const events = currentResult?.events ?? [];
   const pagination = currentResult?.pagination ?? {
@@ -43,6 +44,11 @@ function EventsPage() {
 
     if (category) {
       params.set('category', category);
+    }
+
+    if (dateRange) {
+      params.set('dateRange', dateRange);
+      params.set('timeZone', Intl.DateTimeFormat().resolvedOptions().timeZone);
     }
 
     if (search) {
@@ -79,7 +85,7 @@ function EventsPage() {
     return () => {
       ignore = true;
     };
-  }, [page, queryKey, reload, search, venueType, category]);
+  }, [page, queryKey, reload, search, venueType, category, dateRange]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -118,6 +124,21 @@ function EventsPage() {
       nextParams.set('category', nextCategory);
     } else {
       nextParams.delete('category');
+    }
+    setSearchParams(nextParams);
+  }
+
+  function handleDateRangeChange(event) {
+    const nextDateRange = event.target.value;
+    setDateRange(nextDateRange);
+    setPage(1);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('page', '1');
+    if (nextDateRange) {
+      nextParams.set('dateRange', nextDateRange);
+    } else {
+      nextParams.delete('dateRange');
     }
     setSearchParams(nextParams);
   }
@@ -200,6 +221,15 @@ function EventsPage() {
                 {EVENT_CATEGORIES.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
+              </select>
+            </label>
+            <label className="filter-control">
+              <span>Date</span>
+              <select onChange={handleDateRangeChange} value={dateRange}>
+                <option value="">Any date</option>
+                <option value="today">Today</option>
+                <option value="this-week">This week</option>
+                <option value="upcoming">Upcoming</option>
               </select>
             </label>
           </div>

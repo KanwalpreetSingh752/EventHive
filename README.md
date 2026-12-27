@@ -7,7 +7,7 @@ persistence, and Socket.IO updates.
 ## Features
 
 - Browse public events with pagination, text search, venue-type, and category
-  filtering.
+  filtering, and date ranges.
 - Categorize events as music, technology, sports, education, community, or arts.
 - Create accounts and sign in with JWT authentication.
 - Create, edit, and delete events; management actions are limited to the event
@@ -135,7 +135,7 @@ Authorization: Bearer <token>
 | `GET` | `/api/health` | Public | Check API health. |
 | `POST` | `/api/auth/signup` | Public | Create an account. |
 | `POST` | `/api/auth/login` | Public | Sign in and receive a JWT. |
-| `GET` | `/api/events` | Public | List events; accepts `page`, `perPage`, `venueType`, `category`, and `search`. |
+| `GET` | `/api/events` | Public | List events; accepts `page`, `perPage`, `venueType`, `category`, `search`, `dateRange`, and `timeZone`. |
 | `GET` | `/api/events/:eventId` | Public; optional Bearer token | Get event details, attendee count, and the caller's RSVP state when authenticated. |
 | `POST` | `/api/events` | Authenticated | Create an event. |
 | `PUT` | `/api/events/:eventId` | Event owner | Update an event. |
@@ -164,6 +164,11 @@ Event creation and updates accept event fields as JSON or as multipart form
 data when uploading a poster. Poster uploads are optional JPEG, PNG, or WebP
 images up to 5 MB. Each event must have one of the categories `music`,
 `technology`, `sports`, `education`, `community`, or `arts`.
+
+Event list date filters accept `dateRange=today`, `dateRange=this-week`, or
+`dateRange=upcoming`. `today` and `this-week` use the supplied IANA `timeZone`
+and include only events starting between now and the end of that local period.
+The week begins on Monday.
 
 ## Realtime events
 

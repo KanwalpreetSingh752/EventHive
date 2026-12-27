@@ -4,6 +4,84 @@ const prisma = require('../util/prisma');
 const socket = require('../socket');
 const { getPosterUrl, removePoster } = require('../util/poster');
 
+function getZonedDateParts(date, timeZone) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  })
+    .formatToParts(date)
+    .reduce((parts, item) => {
+      if (item.type !== 'literal') {
+        parts[item.type] = Number(item.value);
+      }
+      return parts;
+    }, {});
+}
+
+function getUtcTimeForZonedMidnight(date, timeZone) {
+  const localTime = Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate()
+  );
+  let timestamp = localTime;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = getZonedDateParts(new Date(timestamp), timeZone);
+    const representedTime = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second
+    );
+    timestamp = localTime - (representedTime - timestamp);
+  }
+
+  return new Date(timestamp);
+}
+
+function getDateRangeFilter(dateRange, timeZone, now) {
+  if (!dateRange) {
+    return {};
+  }
+
+  if (dateRange === 'upcoming') {
+    return { startAt: { gte: now } };
+  }
+
+  const localParts = getZonedDateParts(now, timeZone);
+  const endDate = new Date(Date.UTC(
+    localParts.year,
+    localParts.month - 1,
+    localParts.day + (dateRange === 'today' ? 1 : 0)
+  ));
+
+  if (dateRange === 'this-week') {
+    const currentLocalDate = new Date(Date.UTC(
+      localParts.year,
+      localParts.month - 1,
+      localParts.day
+    ));
+    const daysUntilNextMonday = (8 - currentLocalDate.getUTCDay()) % 7 || 7;
+    endDate.setUTCDate(endDate.getUTCDate() + daysUntilNextMonday);
+  }
+
+  return {
+    startAt: {
+      gte: now,
+      lt: getUtcTimeForZonedMidnight(endDate, timeZone)
+    }
+  };
+}
+
 exports.getEvents = (req, res, next) => {
   const errors = validationResult(req);
 
@@ -19,9 +97,13 @@ exports.getEvents = (req, res, next) => {
   const venueType = req.query.venueType;
   const category = req.query.category;
   const search = req.query.search?.trim();
+  const dateRange = req.query.dateRange;
+  const timeZone = req.query.timeZone ?? 'UTC';
+  const dateFilter = getDateRangeFilter(dateRange, timeZone, new Date());
   const where = {
     ...(venueType ? { venueType: venueType } : {}),
     ...(category ? { category: category } : {}),
+    ...dateFilter,
     ...(search
       ? {
           OR: [

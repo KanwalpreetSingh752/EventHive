@@ -118,7 +118,32 @@ router.get(
       .bail()
       .trim()
       .isLength({ min: 1, max: 100 })
-      .withMessage('Search must contain between 1 and 100 characters')
+      .withMessage('Search must contain between 1 and 100 characters'),
+    query('dateRange')
+      .optional()
+      .isIn(['today', 'this-week', 'upcoming'])
+      .withMessage('Date range must be today, this-week, or upcoming'),
+    query('timeZone')
+      .optional()
+      .isString()
+      .withMessage('Time zone must be a string')
+      .bail()
+      .trim()
+      .notEmpty()
+      .withMessage('Time zone cannot be empty')
+      .bail()
+      .custom((value) => {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: value });
+          return true;
+        } catch (error) {
+          if (error instanceof RangeError) {
+            return false;
+          }
+          throw error;
+        }
+      })
+      .withMessage('Time zone must be a valid IANA time zone')
   ],
   eventsController.getEvents
 );

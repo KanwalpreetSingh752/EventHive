@@ -148,7 +148,8 @@ describe('EventHive API', () => {
     const request = { query: { page: '0', perPage: '101' } };
     const validators = [
       query('page').optional().isInt({ min: 1 }),
-      query('perPage').optional().isInt({ min: 1, max: 100 })
+      query('perPage').optional().isInt({ min: 1, max: 100 }),
+      query('dateRange').optional().isIn(['today', 'this-week', 'upcoming'])
     ];
 
     for (const validator of validators) {
@@ -214,6 +215,37 @@ describe('EventHive API', () => {
       );
       expect(count).toHaveBeenCalledWith({ where: expectedWhere });
     });
+  });
+
+  it.each([
+    ['today', '2026-12-30T08:00:00.000Z'],
+    ['this-week', '2027-01-04T08:00:00.000Z'],
+    ['upcoming', undefined]
+  ])('filters events for the %s date range in the requested time zone', (dateRange, endAt) => {
+    const now = new Date('2026-12-29T16:00:00.000Z');
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+
+    try {
+      const findMany = vi.spyOn(prisma.event, 'findMany').mockResolvedValue([]);
+      const response = createResponse();
+      const startAt = endAt
+        ? { gte: now, lt: new Date(endAt) }
+        : { gte: now };
+
+      eventsController.getEvents({
+        query: {
+          dateRange: dateRange,
+          timeZone: 'America/Los_Angeles'
+        }
+      }, response, vi.fn());
+
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { startAt: startAt } })
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('returns event attendee count and anonymous RSVP state', async () => {
